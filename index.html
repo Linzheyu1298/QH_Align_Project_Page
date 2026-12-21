@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QH Align: Pre-Adaptation Selection of Vision Language Action Models</title>
+  <meta name="description" content="arXiv Preprint — QH Align selects frozen vision-language-action (VLA) bases before target adaptation using first-step noise–representation alignment. Zero training, zero action labels, zero closed-loop rollouts.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="QH Align: Pre-Adaptation Selection of Vision Language Action Models">
+  <meta property="og:description" content="Offline, label-free pre-adaptation selection of heterogeneous frozen VLA bases via first-step noise–representation alignment.">
+  <meta property="og:image" content="assets/figures/method_pipeline.png">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f766e'/%3E%3Ctext x='16' y='21.5' font-family='serif' font-weight='700' font-size='15' text-anchor='middle' fill='%23ffffff'%3EQH%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#oral-video">Skip to content</a>
+
+  <nav class="site-nav" aria-label="Section navigation">
+    <div class="nav-inner">
+      <a class="nav-brand" href="#top">QH Align</a>
+      <div class="nav-links">
+        <a href="#oral-video" data-i18n="nav.video">Video</a>
+        <a href="#abstract" data-i18n="nav.abstract">Abstract</a>
+        <a href="#method" data-i18n="nav.method">Method</a>
+        <a href="#results" data-i18n="nav.results">Results</a>
+        <a href="#pretraining-potential" data-i18n="nav.fr3">Pretraining Potential</a>
+        <a href="#bibtex" data-i18n="nav.bibtex">BibTeX</a>
+      </div>
+      <button type="button" class="lang-toggle" id="lang-toggle" aria-label="Switch language">中文</button>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <header id="top" class="hero">
+    <div class="container hero-container">
+      <p class="venue-badge">arXiv Preprint</p>
+      <h1 class="paper-title">
+        <span class="nowrap-desktop">QH Align: Pre-Adaptation Selection of Vision Language Action Models</span><br class="desktop-br">
+        via First-Step <span class="nowrap">Noise–Representation</span> Alignment
+      </h1>
+
+      <div class="author-list" aria-label="Authors">
+        <span class="author-item">Zheyu Lin<sup>1,3</sup></span>
+        <span class="author-item">Tianle Shi<sup>2,3</sup></span>
+        <span class="author-item">Xiaolong Wu<sup>3</sup></span>
+        <span class="author-item">SongLin Dong<sup>3</sup></span>
+        <span class="author-item">Xinyuan Chang<sup>4</sup></span>
+        <span class="author-item">Xin Geng<sup>1</sup></span>
+        <span class="author-item">Zhiheng Ma<sup>3</sup></span>
+      </div>
+
+      <div class="affiliation-list" aria-label="Affiliations">
+        <span><sup>1</sup> Southeast University</span>
+        <span><sup>2</sup> Shenzhen University</span>
+        <span><sup>3</sup> Shenzhen University of Advanced Technology</span>
+        <span><sup>4</sup> Alibaba Group</span>
+      </div>
+
+      <div class="link-pills" id="action-pills"></div>
+      <div class="hero-scope-flash" id="hero-scope-flash" role="note" aria-label="Evaluation scope"></div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. VIDEO FIRST + TL;DR -->
+    <section id="oral-video" class="section hero-media-section">
+      <div class="container wide-container">
+        <div class="section-header-center compact-header">
+          <span class="section-kicker" data-i18n="video.kicker">12-Minute Visual Walkthrough</span>
+          <h2 class="section-title" data-i18n="video.title">See the Whole Idea First</h2>
+          <p class="section-subtitle" data-i18n="video.subtitle"></p>
+        </div>
+
+        <div class="media-frame oral-frame">
+          <video
+            id="oral-player"
+            src="assets/videos/qh_align_oral_v26.mp4"
+            poster="assets/posters/oral_v26.jpg"
+            controls
+            playsinline
+            preload="metadata"
+            aria-label="QH Align visual walkthrough presentation with English narration and burned-in English subtitles"
+          ></video>
+        </div>
+
+        <div class="chapter-bar" id="chapter-bar" role="group" aria-label="Video chapters"></div>
+
+        <div class="tldr-box">
+          <span class="tldr-badge" data-i18n="tldr.label">TL;DR</span>
+          <p class="tldr-text" data-i18n-html="tldr.body"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ABSTRACT & HEADLINE STATS -->
+    <section id="abstract" class="section section-alt">
+      <div class="container narrow-container">
+        <h2 class="section-title" data-i18n="abstract.title">The Short Version</h2>
+        <p class="abstract-text" data-i18n-html="abstract.body"></p>
+        <div class="stat-grid" id="stat-grid" aria-label="Headline results"></div>
+      </div>
+    </section>
+
+    <!-- 3. BLOG-STYLE METHOD WITH OPEN FORMULAS + FIXED MARGIN NOTES -->
+    <section id="method" class="section">
+      <div class="container wide-plus-container">
+        <div class="section-header-center">
+          <h2 class="section-title" data-i18n="method.title">Why Can Random Noise Tell You If a Model Is Good?</h2>
+          <p class="section-subtitle" data-i18n-html="method.subtitle"></p>
+          <p class="eq-intro-note" data-i18n="method.eqHint"></p>
+        </div>
+
+        <div class="method-stack">
+          <!-- ROW 1: Idea 1 + Fixed Margin Note (Yi Ma: Parsimony & Self-Consistency) -->
+          <div class="method-pair-row">
+            <article class="idea-card">
+              <div class="idea-header">
+                <span class="card-kicker" data-i18n="method.q1.kicker"></span>
+                <h3 data-i18n="method.q1.title"></h3>
+              </div>
+
+              <div class="eq-spotlight">
+                <div class="eq-spotlight-tag" data-i18n="method.q1.eqTag"></div>
+                <div class="eq-spotlight-math">
+                  <img class="tex-display" src="assets/math/eq1_ruler.svg" width="395" height="50" style="width:395px" alt="E[||B(X - X')||_2^2 | ||X - X'||_2 = ell] = (||B||_F^2 / d_q) ell^2">
+                </div>
+                <div class="eq-spotlight-note" data-i18n-html="method.q1.eqNote"></div>
+              </div>
+
+              <div class="idea-split">
+                <div class="idea-prose">
+                  <p data-i18n-html="method.q1.body"></p>
+                  <p class="paper-tease" data-i18n="method.q1.tease"></p>
+                </div>
+                <div class="manim-box">
+                  <video
+                    src="assets/videos/manim/s06p_prop2_geom.mp4"
+                    poster="assets/posters/s06p_prop2_geom.jpg"
+                    controls
+                    playsinline
+                    preload="none"
+                    aria-label="Animation explaining isotropic noise distance as a quadratic sensitivity probe"
+                  ></video>
+                  <span class="clip-caption" data-i18n="method.q1.clipCap"></span>
+                </div>
+              </div>
+            </article>
+
+            <aside class="margin-card" aria-label="Parsimony and Self-Consistency margin note">
+              <span class="sidebar-kicker" data-i18n="sidebarYima.kicker"></span>
+              <h3 class="sidebar-title" data-i18n="sidebarYima.title"></h3>
+              <p data-i18n="sidebarYima.p1"></p>
+              <ul class="margin-list">
+                <li data-i18n-html="sidebarYima.b1"></li>
+                <li data-i18n-html="sidebarYima.b2"></li>
+              </ul>
+              <figure class="margin-fig">
+                <img src="assets/figures/ref_yima_parsimony.png" width="1000" height="289" alt="Closed-loop encoding and decoding illustration from Yi Ma et al. book" loading="lazy">
+                <figcaption data-i18n="sidebarYima.figCap"></figcaption>
+              </figure>
+              <p class="sidebar-footnote" data-i18n-html="sidebarYima.cite"></p>
+            </aside>
+          </div>
+
+          <!-- ROW 2: Idea 2 (full width for wide formula & flow animation) -->
+          <article class="idea-card">
+            <div class="idea-header">
+              <span class="card-kicker" data-i18n="method.q2.kicker"></span>
+              <h3 data-i18n="method.q2.title"></h3>
+            </div>
+
+            <div class="eq-spotlight">
+              <div class="eq-spotlight-tag" data-i18n="method.q2.eqTag"></div>
+              <div class="eq-spotlight-math">
+                <img class="tex-display" src="assets/math/eq2_velocity.svg" width="500" height="25" style="width:500px" alt="v*(q, 0, o) = mu_o^L - q, v*(s_t, t, o) = mu_o^L - q + t Sigma_o^L q + o(t)">
+              </div>
+              <div class="eq-spotlight-note" data-i18n-html="method.q2.eqNote"></div>
+            </div>
+
+            <div class="idea-split idea-split-wide">
+              <div class="idea-prose">
+                <p data-i18n-html="method.q2.body"></p>
+                <p class="paper-tease" data-i18n="method.q2.tease"></p>
+              </div>
+              <div class="manim-box">
+                <video
+                  src="assets/videos/manim/s03a_flow_geom.mp4"
+                  poster="assets/posters/s03a_flow_geom.jpg"
+                  controls
+                  playsinline
+                  preload="none"
+                  aria-label="Animation showing Bayes-optimal flow velocity from noise to conditional mean and valid action modes"
+                ></video>
+                <span class="clip-caption" data-i18n="method.q2.clipCap"></span>
+              </div>
+            </div>
+          </article>
+
+          <!-- ROW 3: Idea 3 + Fixed Margin Note (Platonic Representation Hypothesis, Huh et al. ICML 2024) -->
+          <div class="method-pair-row">
+            <article class="idea-card">
+              <div class="idea-header">
+                <span class="card-kicker" data-i18n="method.q3.kicker"></span>
+                <h3 data-i18n="method.q3.title"></h3>
+              </div>
+
+              <div class="eq-spotlight">
+                <div class="eq-spotlight-tag" data-i18n="method.q3.eqTag"></div>
+                <div class="eq-spotlight-math">
+                  <img class="tex-display" src="assets/math/eq3_cka_decomp.svg" width="364" height="79" style="width:364px" alt="CKA = sqrt(r(K_Q) r(K_H))/(n - 1) [Rank] + <E_Q, E_H>_F / (||K_Q||_F ||K_H||_F) [Rel]">
+                </div>
+                <div class="eq-spotlight-note" data-i18n-html="method.q3.eqNote"></div>
+              </div>
+
+              <div class="idea-split">
+                <div class="idea-prose">
+                  <p data-i18n-html="method.q3.body"></p>
+                  <p class="paper-tease" data-i18n="method.q3.tease"></p>
+                </div>
+                <div class="manim-box">
+                  <video
+                    src="assets/videos/manim/s05a_prop1_geom.mp4"
+                    poster="assets/posters/s05a_prop1_geom.jpg"
+                    controls
+                    playsinline
+                    preload="none"
+                    aria-label="Animation showing cross-scene mean shift cancellation"
+                  ></video>
+                  <span class="clip-caption" data-i18n="method.q3.clipCap"></span>
+                </div>
+              </div>
+            </article>
+
+            <aside class="margin-card" aria-label="Platonic Representation Hypothesis margin note">
+              <span class="sidebar-kicker" data-i18n="sidebarPlatonic.kicker"></span>
+              <h3 class="sidebar-title" data-i18n="sidebarPlatonic.title"></h3>
+              <p data-i18n-html="sidebarPlatonic.p1"></p>
+              <figure class="margin-fig margin-fig-square">
+                <img src="assets/figures/ref_prh_huh2024.jpg" width="760" height="721" alt="Figure 1 of The Platonic Representation Hypothesis (Huh et al., ICML 2024)" loading="lazy">
+                <figcaption data-i18n="sidebarPlatonic.figCap"></figcaption>
+              </figure>
+              <p class="sidebar-footnote" data-i18n-html="sidebarPlatonic.cite"></p>
+            </aside>
+          </div>
+
+          <!-- ROW 4: Putting it together (Eqs 4-5) -->
+          <article class="idea-card score-card">
+            <div class="idea-header">
+              <span class="card-kicker" data-i18n="method.scoreBox.kicker"></span>
+              <h3 data-i18n="method.scoreBox.title"></h3>
+            </div>
+
+            <div class="eq-spotlight">
+              <div class="eq-spotlight-math">
+                <img class="tex-display" src="assets/math/eq45_score.svg" width="520" height="57" style="width:520px" alt="a_B = <K_{Q,B}, K_{H,B}>_F / (||K_{Q,B}||_F ||K_{H,B}||_F), U_d(m) = mean over p, B of a_B">
+              </div>
+            </div>
+
+            <div class="idea-split idea-split-wide">
+              <div class="idea-prose">
+                <p data-i18n-html="method.scoreBox.body"></p>
+              </div>
+              <div class="manim-box">
+                <video
+                  src="assets/videos/manim/s07_first_call_cka.mp4"
+                  poster="assets/posters/s07_first_call_cka.jpg"
+                  controls
+                  playsinline
+                  preload="none"
+                  aria-label="Animation of first-call readout and block linear CKA pipeline"
+                ></video>
+                <span class="clip-caption" data-i18n="method.scoreBox.clipCap"></span>
+              </div>
+            </div>
+          </article>
+
+          <figure class="paper-figure compact-figure">
+            <img
+              src="assets/figures/method_pipeline.png"
+              alt="QH Align four-stage pipeline diagram"
+              width="1513"
+              height="812"
+              loading="lazy"
+            >
+            <figcaption data-i18n-html="method.pipelineCap"></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. EXPERIMENTAL RESULTS -->
+    <section id="results" class="section section-alt">
+      <div class="container wide-container">
+        <div class="section-header-center">
+          <h2 class="section-title" data-i18n="results.title">How Well Does It Work?</h2>
+          <p class="section-subtitle" data-i18n="results.subtitle"></p>
+        </div>
+
+        <div class="tab-bar" role="tablist" aria-label="Result categories">
+          <button class="tab-btn is-active" role="tab" aria-selected="true" aria-controls="panel-sim" id="tab-sim" data-tab="sim" data-i18n="results.tabs.sim"></button>
+          <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-real" id="tab-real" data-tab="real" data-i18n="results.tabs.realPool"></button>
+          <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-transfer" id="tab-transfer" data-tab="transfer" data-i18n="results.tabs.transfer"></button>
+          <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-efficiency" id="tab-efficiency" data-tab="efficiency" data-i18n="results.tabs.efficiency"></button>
+        </div>
+
+        <!-- TAB 1: SIMULATION -->
+        <div class="tab-panel is-active" role="tabpanel" id="panel-sim" aria-labelledby="tab-sim">
+          <p class="panel-intro" data-i18n-html="results.simIntro"></p>
+          <div id="sim-chart" class="chart-card"></div>
+          <div id="sim-table-wrap" class="table-wrap"></div>
+          <figure class="paper-figure compact-figure">
+            <img src="assets/figures/sim_scatter.png" alt="Simulation rank correlation scatter plots" width="2000" height="340" loading="lazy">
+            <figcaption data-i18n="results.simFigCap"></figcaption>
+          </figure>
+        </div>
+
+        <!-- TAB 2: UNIFIED REAL-ROBOT POOL -->
+        <div class="tab-panel" role="tabpanel" id="panel-real" aria-labelledby="tab-real" hidden>
+          <p class="panel-intro" data-i18n-html="results.realPoolIntro"></p>
+          <h4 class="table-title" data-i18n="results.realPoolTableTitle"></h4>
+          <div id="real-unified-table" class="table-wrap"></div>
+          <figure class="paper-figure compact-figure narrow-fig">
+            <img src="assets/figures/real_robot_rank.png" alt="Unified real-robot ranking alignment across 11 checkpoints" width="1402" height="705" loading="lazy">
+            <figcaption data-i18n="results.realPoolFigCap"></figcaption>
+          </figure>
+        </div>
+
+        <!-- TAB 3: TRANSFER & MISSING EXTERNAL -->
+        <div class="tab-panel" role="tabpanel" id="panel-transfer" aria-labelledby="tab-transfer" hidden>
+          <p class="panel-intro" data-i18n-html="results.transferIntro"></p>
+          <div id="missing-ext-chart" class="chart-card"></div>
+          <div id="transfer-table-wrap" class="table-wrap"></div>
+          <div class="fig-pair">
+            <figure class="paper-figure compact-figure">
+              <img src="assets/figures/withheld_group.png" alt="Cross-environment selection with withheld evidence" width="713" height="544" loading="lazy">
+              <figcaption data-i18n="results.transferFig1Cap"></figcaption>
+            </figure>
+            <figure class="paper-figure compact-figure">
+              <img src="assets/figures/missing_external.png" alt="Incomplete external score stress test on RoboDojo" width="701" height="531" loading="lazy">
+              <figcaption data-i18n="results.transferFig2Cap"></figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <!-- TAB 4: EFFICIENCY & ABLATIONS -->
+        <div class="tab-panel" role="tabpanel" id="panel-efficiency" aria-labelledby="tab-efficiency" hidden>
+          <p class="panel-intro" data-i18n-html="results.effIntro"></p>
+          <div id="cost-chart" class="chart-card"></div>
+          <div id="per-recipe-table" class="table-wrap"></div>
+          <figure class="paper-figure compact-figure">
+            <img src="assets/figures/ablations_summary.png" alt="Early-readout ablations summary" width="1513" height="581" loading="lazy">
+            <figcaption data-i18n="results.effFigCap"></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. PRETRAINING POTENTIAL DIAGNOSTIC (CHARTS & TABLE ONLY) -->
+    <section id="pretraining-potential" class="section">
+      <div class="container wide-container">
+        <div class="section-header-center">
+          <span class="section-kicker" data-i18n="fr3.kicker">Controlled Diagnostic · Same Architecture</span>
+          <h2 class="section-title" data-i18n="fr3.title"></h2>
+          <p class="section-subtitle" data-i18n-html="fr3.subtitle"></p>
+        </div>
+
+        <div class="highlight-grid" id="fr3-highlights"></div>
+
+        <div class="chart-card fr3-spotlight-chart" id="fr3-svg-chart"></div>
+
+        <div class="fr3-bottom-grid">
+          <div>
+            <h4 class="table-title" data-i18n="fr3.tableTitle"></h4>
+            <div id="fr3-full-table" class="table-wrap"></div>
+          </div>
+          <figure class="paper-figure compact-figure fr3-fig-card">
+            <img src="assets/figures/fr3_within_family.png" alt="Within-family comparison of five GR00T N1.7 pretraining recipes" width="1477" height="512" loading="lazy">
+            <figcaption data-i18n="fr3.figCap"></figcaption>
+          </figure>
+        </div>
+
+        <details class="atlas-details" id="atlas-details">
+          <summary data-i18n="atlas.summary"></summary>
+          <p class="atlas-intro" data-i18n="atlas.intro"></p>
+          <div id="atlas-container"></div>
+        </details>
+      </div>
+    </section>
+
+    <!-- 6. BIBTEX -->
+    <section id="bibtex" class="section section-alt">
+      <div class="container narrow-container">
+        <div class="bibtex-head">
+          <h2 class="section-title" data-i18n="bibtex.title">BibTeX</h2>
+          <button type="button" class="copy-btn" id="copy-bibtex" data-i18n="bibtex.copy">Copy</button>
+        </div>
+        <pre class="bibtex-block"><code id="bibtex-code"></code></pre>
+        <p class="caption-note" data-i18n="bibtex.note"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container wide-container footer-inner">
+      <p data-i18n-html="footer.text"></p>
+      <a href="#top" data-i18n="footer.top">Back to top &uarr;</a>
+    </div>
+  </footer>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>
